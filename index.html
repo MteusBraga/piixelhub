@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>PiixelHub</h1>
+        <button id="btnNovo" class="btn-primary">+ Novo Cliente</button>
+      </header>
+
+      <div class="filtro-section">
+        <div class="search-box">
+          <input
+            type="text"
+            id="filtroBusca"
+            placeholder="🔍 Buscar por nome, CPF, email ou telefone..."
+          />
+        </div>
+      </div>
+
+      <div class="stats">
+        Total de clientes: <span id="totalClientes">0</span>
+      </div>
+
+      <div class="tabela-container">
+        <table id="tabelaClientes">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>CPF</th>
+              <th>Email</th>
+              <th>Telefone</th>
+              <th>Data Cadastro</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="clientesBody">
+            <tr>
+              <td colspan="6" class="loading">Carregando clientes...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="pagination"></div>
+    </div>
+
+    <!-- Modal para Adicionar/Editar Cliente -->
+    <div id="modalCliente" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="modalTitle">Novo Cliente</h2>
+          <span class="close">&times;</span>
+        </div>
+        <form id="clienteForm">
+          <input type="hidden" id="clienteId" />
+          <div class="form-group">
+            <label for="nome">Nome: <span class="required">*</span></label>
+            <input
+              type="text"
+              id="nome"
+              required
+              placeholder="Digite o nome completo"
+            />
+          </div>
+          <div class="form-group">
+            <label for="cpf">CPF:</label>
+            <input type="text" id="cpf" placeholder="000.000.000-00" />
+          </div>
+          <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" placeholder="exemplo@email.com" />
+          </div>
+          <div class="form-group">
+            <label for="telefone">Telefone:</label>
+            <input type="tel" id="telefone" placeholder="(00) 00000-0000" />
+          </div>
+          <div class="form-group">
+            <label for="observacoes">Observações:</label>
+            <textarea
+              id="observacoes"
+              rows="4"
+              placeholder="Informações adicionais sobre o cliente..."
+            ></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary">Salvar</button>
+            <button type="button" class="btn-secondary" id="btnCancelar">
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal para Visualizar Cliente -->
+    <div id="modalVisualizar" class="modal">
+      <div class="modal-content modal-visualizar">
+        <div class="modal-header">
+          <h2>Detalhes do Cliente</h2>
+          <span class="close-visualizar">&times;</span>
+        </div>
+        <div class="modal-body" id="visualizarConteudo">
+          <!-- Conteúdo dinâmico -->
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" id="btnFecharVisualizar">
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Modal de Confirmação -->
+    <div id="modalConfirmar" class="modal">
+      <div class="modal-content" style="max-width: 400px">
+        <div class="modal-header">
+          <h2>⚠️ Confirmar Exclusão</h2>
+          <span class="close-confirmar">&times;</span>
+        </div>
+        <div class="modal-body">
+          <p id="confirmarMensagem">
+            Tem certeza que deseja excluir este cliente?
+          </p>
+          <p style="color: #dc3545; margin-top: 10px; font-size: 14px">
+            Esta ação não pode ser desfeita!
+          </p>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" id="btnConfirmarNao">
+            Cancelar
+          </button>
+          <button type="button" class="btn-danger" id="btnConfirmarSim">
+            Excluir
+          </button>
+        </div>
+      </div>
+    </div>
+    <script src="renderer.js"></script>
+  </body>
+</html>
