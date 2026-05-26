@@ -8,11 +8,27 @@ class DatabaseManager {
 
   init() {
     this.db.serialize(() => {
+      // Verificar se a coluna cnpj já existe
+      this.db.get("PRAGMA table_info(clientes)", (err, rows) => {
+        if (!err) {
+          this.db.all("PRAGMA table_info(clientes)", (err, columns) => {
+            if (!err && columns) {
+              const hasCnpj = columns.some((col) => col.name === "cnpj");
+              if (!hasCnpj) {
+                this.db.run("ALTER TABLE clientes ADD COLUMN cnpj TEXT");
+                console.log("Coluna CNPJ adicionada");
+              }
+            }
+          });
+        }
+      });
+
       this.db.run(`
         CREATE TABLE IF NOT EXISTS clientes (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           nome TEXT NOT NULL,
           cpf TEXT UNIQUE,
+          cnpj TEXT UNIQUE,
           email TEXT,
           telefone TEXT,
           observacoes TEXT,
@@ -22,6 +38,7 @@ class DatabaseManager {
 
       this.db.run("CREATE INDEX IF NOT EXISTS idx_nome ON clientes(nome)");
       this.db.run("CREATE INDEX IF NOT EXISTS idx_cpf ON clientes(cpf)");
+      this.db.run("CREATE INDEX IF NOT EXISTS idx_cnpj ON clientes(cnpj)");
       this.db.run("CREATE INDEX IF NOT EXISTS idx_email ON clientes(email)");
     });
 
@@ -35,9 +52,9 @@ class DatabaseManager {
 
       if (filtro && filtro.trim()) {
         sql +=
-          " WHERE nome LIKE ? OR cpf LIKE ? OR email LIKE ? OR telefone LIKE ?";
+          " WHERE nome LIKE ? OR cpf LIKE ? OR cnpj LIKE ? OR email LIKE ? OR telefone LIKE ?";
         const searchTerm = `%${filtro}%`;
-        params.push(searchTerm, searchTerm, searchTerm, searchTerm);
+        params.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
       }
 
       sql += " ORDER BY data_cadastro DESC";
@@ -51,21 +68,22 @@ class DatabaseManager {
 
   adicionarCliente(cliente) {
     return new Promise((resolve, reject) => {
-      const { nome, cpf, email, telefone, observacoes } = cliente;
+      const { nome, cpf, cnpj, email, telefone, observacoes } = cliente;
 
       if (!nome || nome.trim() === "") {
         reject(new Error("Nome é obrigatório"));
         return;
       }
 
-      const sql = `INSERT INTO clientes (nome, cpf, email, telefone, observacoes, data_cadastro) 
-                   VALUES (?, ?, ?, ?, ?, datetime('now', 'localtime'))`;
+      const sql = `INSERT INTO clientes (nome, cpf, cnpj, email, telefone, observacoes, data_cadastro) 
+                   VALUES (?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))`;
 
       this.db.run(
         sql,
         [
           nome.trim(),
-          cpf && cpf.trim() ? cpf : null,
+          cpf && cpf.trim() ? this.limparCPF(cpf) : null,
+          cnpj && cnpj.trim() ? this.limparCNPJ(cnpj) : null,
           email && email.trim() ? email : null,
           telefone && telefone.trim() ? telefone : null,
           observacoes && observacoes.trim() ? observacoes : null,
@@ -80,21 +98,22 @@ class DatabaseManager {
 
   atualizarCliente(id, cliente) {
     return new Promise((resolve, reject) => {
-      const { nome, cpf, email, telefone, observacoes } = cliente;
+      const { nome, cpf, cnpj, email, telefone, observacoes } = cliente;
 
       if (!nome || nome.trim() === "") {
         reject(new Error("Nome é obrigatório"));
         return;
       }
 
-      const sql = `UPDATE clientes SET nome = ?, cpf = ?, email = ?, telefone = ?, observacoes = ? 
+      const sql = `UPDATE clientes SET nome = ?, cpf = ?, cnpj = ?, email = ?, telefone = ?, observacoes = ? 
                    WHERE id = ?`;
 
       this.db.run(
         sql,
         [
           nome.trim(),
-          cpf && cpf.trim() ? cpf : null,
+          cpf && cpf.trim() ? this.limparCPF(cpf) : null,
+          cnpj && cnpj.trim() ? this.limparCNPJ(cnpj) : null,
           email && email.trim() ? email : null,
           telefone && telefone.trim() ? telefone : null,
           observacoes && observacoes.trim() ? observacoes : null,
@@ -124,6 +143,26 @@ class DatabaseManager {
         else resolve(row);
       });
     });
+  }
+
+  limparCPF(cpf) {
+    return cpf.replace(/\D/g, "");
+  }
+
+  limparCNPJ(cnpj) {
+    return cnpj.replace(/\D/g, "");
+  }
+
+  formatarCNPJ(cnpj) {
+    if (!cnpj) return "";
+    const cleaned = this.limparCNPJ(cnpj);
+    if (cleaned.length === 14) {
+      return cleaned.replace(
+        /(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,
+        "$1.$2.$3/$4-$5",
+      );
+    }
+    return cnpj;
   }
 
   close() {

@@ -1,6 +1,6 @@
 {
   "name": "piixelhub",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "PiixelHub - Sistema de Gerenciamento de Clientes",
   "main": "main.js",
   "scripts": {

@@ -103,13 +103,13 @@ function formatarDataRelativa(dataISO) {
 async function carregarClientes() {
   try {
     tabelaBody.innerHTML =
-      '<tr><td colspan="6" class="loading">Carregando clientes...</td></tr>';
+      '<tr><td colspan="7" class="loading">Carregando clientes...</td></tr>';
     clientes = await window.electronAPI.listarClientes();
     aplicarFiltro();
   } catch (error) {
     console.error("Erro ao carregar clientes:", error);
     tabelaBody.innerHTML =
-      '<tr><td colspan="6" class="loading">Erro ao carregar clientes</td></tr>';
+      '<tr><td colspan="7" class="loading">Erro ao carregar clientes</td></tr>';
     mostrarNotificacao("Erro ao carregar clientes", true);
   }
   restaurarFoco();
@@ -125,6 +125,7 @@ function aplicarFiltro() {
       (cliente) =>
         cliente.nome.toLowerCase().includes(filtro) ||
         (cliente.cpf && cliente.cpf.includes(filtro)) ||
+        (cliente.cnpj && cliente.cnpj.includes(filtro)) ||
         (cliente.email && cliente.email.toLowerCase().includes(filtro)) ||
         (cliente.telefone && cliente.telefone.includes(filtro)),
     );
@@ -152,7 +153,7 @@ function renderizarTabela() {
 
   if (clientesPagina.length === 0) {
     tabelaBody.innerHTML =
-      '<tr><td colspan="6" class="loading">Nenhum cliente encontrado</td></tr>';
+      '<tr><td colspan="7" class="loading">Nenhum cliente encontrado</td></tr>';
     return;
   }
 
@@ -162,6 +163,7 @@ function renderizarTabela() {
     <tr>
       <td>${escapeHtml(cliente.nome)}</td>
       <td>${formatarCPF(cliente.cpf)}</td>
+      <td>${formatarCNPJ(cliente.cnpj)}</td>
       <td>${cliente.email ? escapeHtml(cliente.email) : "—"}</td>
       <td>${cliente.telefone ? formatarTelefone(cliente.telefone) : "—"}</td>
       <td class="data-relativa">${formatarDataRelativa(cliente.data_cadastro)}</td>
@@ -298,6 +300,9 @@ async function editarCliente(id) {
     document.getElementById("cpf").value = cliente.cpf
       ? formatarCPF(cliente.cpf)
       : "";
+    document.getElementById("cnpj").value = cliente.cnpj
+      ? formatarCNPJ(cliente.cnpj)
+      : "";
     document.getElementById("email").value = cliente.email || "";
     document.getElementById("telefone").value = cliente.telefone || "";
     document.getElementById("observacoes").value = cliente.observacoes || "";
@@ -318,6 +323,7 @@ async function salvarCliente(event) {
   const id = document.getElementById("clienteId").value;
   const nome = document.getElementById("nome").value.trim();
   const cpf = document.getElementById("cpf").value;
+  const cnpj = document.getElementById("cnpj").value;
   const email = document.getElementById("email").value.trim();
   const telefone = document.getElementById("telefone").value;
   const observacoes = document.getElementById("observacoes").value;
@@ -340,6 +346,7 @@ async function salvarCliente(event) {
       await window.electronAPI.atualizarCliente(parseInt(id), {
         nome,
         cpf,
+        cnpj,
         email,
         telefone,
         observacoes,
@@ -349,6 +356,7 @@ async function salvarCliente(event) {
       await window.electronAPI.adicionarCliente({
         nome,
         cpf,
+        cnpj,
         email,
         telefone,
         observacoes,
@@ -380,6 +388,10 @@ async function visualizarCliente(id) {
           <div class="detalhe-item">
             <div class="detalhe-label">CPF:</div>
             <div class="detalhe-valor">${formatarCPF(cliente.cpf)}</div>
+          </div>
+          <div class="detalhe-item">
+            <div class="detalhe-label">CNPJ:</div>
+            <div class="detalhe-valor">${formatarCNPJ(cliente.cnpj)}</div>
           </div>
           <div class="detalhe-item">
             <div class="detalhe-label">Email:</div>
@@ -498,10 +510,35 @@ function aplicarMascaraTelefone(input) {
   }
   input.value = valor;
 }
+function formatarCNPJ(cnpj) {
+  if (!cnpj) return "—";
+  const cleaned = cnpj.replace(/\D/g, "");
+  if (cleaned.length === 14) {
+    return cleaned.replace(
+      /(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,
+      "$1.$2.$3/$4-$5",
+    );
+  }
+  return cnpj;
+}
 
+// Máscara para CNPJ
+function aplicarMascaraCNPJ(input) {
+  let valor = input.value.replace(/\D/g, "");
+  if (valor.length <= 14) {
+    valor = valor.replace(/(\d{2})(\d)/, "$1.$2");
+    valor = valor.replace(/(\d{3})(\d)/, "$1.$2");
+    valor = valor.replace(/(\d{3})(\d)/, "$1/$2");
+    valor = valor.replace(/(\d{4})(\d{1,2})$/, "$1-$2");
+  }
+  input.value = valor;
+}
 // Event Listeners
 
 // Adicione os event listeners (com os outros)
+document
+  .getElementById("cnpj")
+  .addEventListener("input", (e) => aplicarMascaraCNPJ(e.target));
 if (btnConfirmarSim) {
   btnConfirmarSim.addEventListener("click", confirmarExclusao);
 }
